@@ -48,6 +48,8 @@ This service has been verified locally and via GitHub Actions CI ([Actions Run #
 # Install dependencies
 npm install
 
+Verified with Wasit v0.8.0.
+
 # Run unit & safety tests
 npm test
 
