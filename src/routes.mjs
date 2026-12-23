@@ -1,12 +1,3 @@
-// The seller's routes, as an Express router: one free route (/health) and one paid route (POST /paid). Kept apart
-// from server.mjs so the tests can run them against a stand-in facilitator, without a network.
-// server.mjs creates the Express app and mounts this router. Not named app.mjs or index.mjs: hosts such as Vercel
-// take app.*, index.* and server.* (also under src/) as the entrypoint, and the entrypoint must import express.
-//
-// The route answers 400 to a body without `topic`. The payment middleware has verified the payment by then, and it
-// does not settle it because the answer is 400 or above: that is the request wasit.config.json declares invalid
-// (its `reject` case), which Wasit's check X402-11 sends to prove that a refused request is not charged.
-// Note: @x402/express settles every answer below 400, redirects included. Refuse with 4xx or 5xx only.
 import express from "express";
 import { paymentMiddlewareFromConfig } from "@x402/express";
 import { ExactStellarScheme } from "@x402/stellar/exact/server";
@@ -33,13 +24,14 @@ export function createRoutes({ facilitatorClient, network, payTo }) {
     ),
   );
 
-  // Paid. Replace this with what your service sells; keep a 4xx answer for a request it must refuse.
+  // Paid: Molarity Calculator (M = n / V); returns 400 for invalid input so refused requests are not charged.
   router.post(ROUTE, express.json({ limit: "16kb" }), (req, res) => {
-    const topic = req.body?.topic;
-    if (typeof topic !== "string" || topic.trim() === "" || topic.length > 200) {
-      return res.status(400).json({ error: "topic is required (a string of 1 to 200 characters)" });
+    const { moles, volumeLiters } = req.body ?? {};
+    if (!Number.isFinite(moles) || !Number.isFinite(volumeLiters) || moles <= 0 || volumeLiters <= 0) {
+      return res.status(400).json({ error: "moles and volumeLiters are required positive numbers" });
     }
-    return res.json({ topic, word: "serendipity", meaning: "a happy accident", network });
+    const molarity = Number((moles / volumeLiters).toFixed(6));
+    return res.json({ moles, volumeLiters, molarity, unit: "mol/L", formula: "M = n / V", network });
   });
 
   // A body that is not JSON, or too large, gets a short JSON error (no stack trace). An error answer is never settled.

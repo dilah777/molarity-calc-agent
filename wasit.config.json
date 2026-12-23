@@ -14,7 +14,7 @@
       "network": "stellar:testnet",
       "operatedByMe": true,
       "pinned": {
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "payTo": "GCGSX7UZ4XRAE65O33LHJZTBYE7TW234KVPWKN2TFNMH2H4RF3YBNHEQ",
         "asset": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"
       }
     },
@@ -25,7 +25,7 @@
       "rpcUrl": "https://mainnet.sorobanrpc.com",
       "maxRunUsd": 1,
       "pinned": {
-        "payTo": "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF",
+        "payTo": "GB2ZUEKH7DVQI6NR7F7RNX7UEMYITLKTDV7SGZARPYI2E5FDFHCQYWCJ",
         "asset": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
       }
     }
@@ -37,13 +37,14 @@
       "path": "/paid",
       "method": "POST",
       "body": {
-        "topic": "stellar"
+        "moles": 0.5,
+        "volumeLiters": 0.25
       },
       "reject": {
         "body": {
-          "note": "no topic here"
+          "note": "no moles or volume here"
         },
-        "note": "a body without topic must be refused"
+        "note": "a body without moles and volumeLiters must be refused"
       }
     }
   ]

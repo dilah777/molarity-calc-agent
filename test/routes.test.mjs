@@ -1,5 +1,3 @@
-// The money path of the paid route, against a stand-in facilitator that counts what it is asked to settle.
-// Offline: nothing leaves this machine, nothing is signed.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Keypair } from "@stellar/stellar-sdk";
@@ -34,7 +32,7 @@ function standInFacilitator(network) {
 async function withSeller(network, run) {
   const payTo = Keypair.random().publicKey();
   const facilitator = standInFacilitator(network);
-  const app = express().use(createRoutes({ facilitatorClient: facilitator, network, payTo })); // as server.mjs does
+  const app = express().use(createRoutes({ facilitatorClient: facilitator, network, payTo }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   const url = `http://127.0.0.1:${server.address().port}${ROUTE}`;
@@ -79,19 +77,21 @@ for (const network of ["stellar:testnet", "stellar:pubnet"]) {
 
 test("a valid request with a payment is answered 200 and settled once", async () => {
   await withSeller("stellar:testnet", async ({ url, facilitator }) => {
-    const response = await pay(url, await challenge(url), JSON.stringify({ topic: "stellar" }));
+    const response = await pay(url, await challenge(url), JSON.stringify({ moles: 0.5, volumeLiters: 0.25 }));
     assert.equal(response.status, 200);
-    assert.equal((await response.json()).topic, "stellar");
+    const data = await response.json();
+    assert.equal(data.molarity, 2);
+    assert.equal(data.unit, "mol/L");
     assert.deepEqual(facilitator.calls, { verify: 1, settle: 1 });
   });
 });
 
 const refused = [
-  ["the reject case (no topic)", JSON.stringify({ note: "no topic here" }), "application/json", 400],
-  ["an empty topic", JSON.stringify({ topic: "  " }), "application/json", 400],
+  ["the reject case (no moles/volume)", JSON.stringify({ note: "no moles or volume here" }), "application/json", 400],
+  ["non-positive volumeLiters", JSON.stringify({ moles: 0.5, volumeLiters: 0 }), "application/json", 400],
   ["a body that is not JSON", "{not json", "application/json", 400],
-  ["a body over 16 KB", JSON.stringify({ topic: "x".repeat(17 * 1024) }), "application/json", 413],
-  ["a body that is not sent as JSON", "topic=stellar", "application/x-www-form-urlencoded", 400],
+  ["a body over 16 KB", JSON.stringify({ moles: 1, volumeLiters: 1, pad: "x".repeat(17 * 1024) }), "application/json", 413],
+  ["a body that is not sent as JSON", "moles=0.5&volumeLiters=0.25", "application/x-www-form-urlencoded", 400],
 ];
 for (const [what, body, contentType, status] of refused) {
   test(`${what}: refused with ${status} after the payment is verified, and not settled`, async () => {
